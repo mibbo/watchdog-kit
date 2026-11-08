@@ -1,0 +1,54 @@
+#!/bin/bash
+# Send a watchdog notification to the desktop. Clicking it opens the default coding
+# agent on the report (watchdog-investigate). Part of watchdog-kit.
+#
+#   watchdog-notify [-u low|normal|critical] [-g glyph] <name> <title> <body> [report-dir]
+#
+# <name> is the watchdog's script name in /usr/local/bin, e.g. sleep-watchdog. Without
+# a report dir the notification is informational and not clickable. Works as root (sends
+# to every logged-in desktop user) or as the user. Never fails: a watchdog must not break
+# because the desktop is not up.
+
+urgency=normal
+glyph=
+while (($#)); do
+  case $1 in
+  -u) urgency=${2:?-u needs a value}; shift 2 ;;
+  -g) glyph=${2:?-g needs a value}; shift 2 ;;
+  *) break ;;
+  esac
+done
+
+if (($# < 3)); then
+  echo "Usage: watchdog-notify [-u urgency] [-g glyph] <name> <title> <body> [report-dir]" >&2
+  exit 2
+fi
+name=$1 title=$2 body=$3 report=${4:-}
+
+command -v omarchy-notification-send >/dev/null || exit 0
+
+args=(-u "$urgency")
+[[ -n $glyph ]] && args+=(-g "$glyph")
+args+=("$title")
+if [[ -n $report ]]; then
+  # --exec takes the rest of the line, so it comes last
+  args+=("$body Click to investigate with AI." --exec /usr/local/bin/watchdog-investigate "$name" "$report")
+else
+  args+=("$body")
+fi
+
+if [[ $(id -u) != 0 ]]; then
+  omarchy-notification-send "${args[@]}" || true
+  exit 0
+fi
+
+for bus in /run/user/*/bus; do
+  [[ -S $bus ]] || continue
+  uid=${bus#/run/user/}
+  uid=${uid%/bus}
+  [[ $uid =~ ^[0-9]+$ ]] && ((uid >= 1000)) || continue
+  user=$(id -nu "$uid") || continue
+  runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+    omarchy-notification-send "${args[@]}" || true
+done
+exit 0

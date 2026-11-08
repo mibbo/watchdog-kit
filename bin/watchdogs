@@ -1,0 +1,27 @@
+#!/bin/bash
+# List the watchdogs installed on this machine: what each does, its cost, and its last
+# report. A watchdog is any /usr/local/bin script with a "# watchdog:" header line.
+# Part of watchdog-kit.
+
+shopt -s nullglob
+found=0
+for script in /usr/local/bin/*; do
+  [[ -f $script ]] && grep -q '^# watchdog: ' "$script" 2>/dev/null || continue
+  [[ ${script##*/} == watchdog-* ]] && continue
+  found=1
+  name=${script##*/}
+  reports=()
+  for d in /var/log/"$name"/*/; do [[ -L ${d%/} ]] || reports+=("${d%/}"); done
+  last=$( ((${#reports[@]})) && ls -dt "${reports[@]}" | head -1)
+  echo "$name"
+  echo "  does:   $(sed -n 's/^# watchdog: //p' "$script" | head -1)"
+  echo "  cost:   $(sed -n 's/^# watchdog-cost: //p' "$script" | head -1)"
+  if [[ -n $last ]]; then
+    last=$(readlink -f "$last")
+    echo "  fired:  ${#reports[@]} report(s), last $(date -r "$last" '+%F %H:%M') $last"
+  else
+    echo "  fired:  never"
+  fi
+  echo
+done
+((found)) || echo "No watchdogs installed (none in /usr/local/bin with a '# watchdog:' header)."

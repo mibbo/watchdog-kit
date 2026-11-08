@@ -1,0 +1,62 @@
+#!/bin/bash
+# Open the default coding agent (omarchy-agent) to investigate a watchdog report.
+# Clicked from a watchdog-notify notification, or run by hand. Part of watchdog-kit.
+#
+#   watchdog-investigate <name> [report-dir]    default report: the newest one
+#
+# <name> is the watchdog's script name, e.g. sleep-watchdog (plain "sleep" works too).
+# What the watchdog does comes from the "# watchdog:" lines at the top of
+# /usr/local/bin/<name>; reports live in /var/log/<name>/. Without a default agent it
+# opens the report's summary.txt instead.
+
+set -euo pipefail
+
+name=${1:?usage: watchdog-investigate <name> [report-dir]}
+[[ $name == *-watchdog ]] || name=$name-watchdog
+script=/usr/local/bin/$name
+logdir=/var/log/$name
+report=${2:-}
+
+if [[ ! -x $script ]]; then
+  echo "No watchdog at $script" >&2
+  exit 1
+fi
+if [[ -z $report ]]; then
+  report=$(ls -dt "$logdir"/*/ 2>/dev/null | head -1 || true)
+  [[ -n $report ]] && report=$(readlink -f "$report")
+fi
+if [[ -z $report || ! -d $report ]]; then
+  echo "No $name report found${report:+ at $report}" >&2
+  exit 1
+fi
+
+if [[ -z $(omarchy-default-agent) ]]; then
+  exec xdg-open "$report/summary.txt"
+fi
+
+about=$(sed -n 's/^# watchdog: \{0,1\}//p' "$script")
+
+prompt=$(
+  cat <<PROMPT
+A watchdog on this Omarchy laptop fired and I want to know why.
+
+What $name watches and does:
+$about
+
+Report: $report
+  summary.txt  what was detected (first line says what happened)
+  other files  logs and system state at that moment
+
+Earlier reports are in $logdir/; compare with them. \`$name status\` shows the
+current state. The watchdog itself is $script; read it to see how it detects the
+problem.
+
+Find the root cause: what triggered it, whether it is a one-off or a pattern, and
+whether it is a hardware/firmware quirk, a kernel or driver issue, or a setting on
+this machine. Look at the current state too, not only the report. Then tell me
+plainly what happened and suggest a fix. Ask me before changing the system, and if
+you do change it, log it with the tweaks skill.
+PROMPT
+)
+
+exec omarchy-agent --prompt "$prompt"

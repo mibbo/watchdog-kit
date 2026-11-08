@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Remove watchdog-kit's skill link and shared tools. Watchdogs themselves stay; ones that
+# still call watchdog-notify keep working but stop sending notifications.
+
+set -euo pipefail
+
+KIT=$(dirname "$(dirname "$(readlink -f "$0")")")
+link=$HOME/.claude/skills/watchdog
+
+[[ -L $link ]] && rm "$link" && echo "removed: ${link/#$HOME/\~}"
+
+users=$(grep -l 'watchdog-notify' /usr/local/bin/* 2>/dev/null | grep -v '/watchdog-' || true)
+[[ -n $users ]] && printf 'still used by: %s\n' $users
+
+tools=()
+for f in "$KIT"/bin/*; do [[ -e /usr/local/bin/${f##*/} ]] && tools+=("/usr/local/bin/${f##*/}"); done
+if ((${#tools[@]})); then
+  sudo rm "${tools[@]}"
+  printf 'removed: %s\n' "${tools[@]}"
+fi

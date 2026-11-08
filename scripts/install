@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Set up watchdog-kit on this machine. Safe to run again (also to update after git pull).
+#
+# - links the /watchdog skill to ~/.claude/skills/watchdog
+# - copies bin/ (watchdog-notify, watchdog-investigate, watchdogs) to /usr/local/bin.
+#   Copied, not linked: watchdogs run them as root, and root must not run a file a
+#   normal user can edit.
+
+set -euo pipefail
+
+KIT=$(dirname "$(dirname "$(readlink -f "$0")")")
+link=$HOME/.claude/skills/watchdog
+
+mkdir -p "$(dirname "$link")"
+if [[ -e $link && ! -L $link ]]; then
+  echo "skip: $link exists and is not a symlink"
+else
+  ln -sfn "$KIT/skills/watchdog" "$link"
+  echo "linked: ${link/#$HOME/\~}"
+fi
+
+changed=()
+for f in "$KIT"/bin/*; do
+  cmp -s "$f" "/usr/local/bin/${f##*/}" || changed+=("$f")
+done
+if ((${#changed[@]})); then
+  sudo install -m 755 "${changed[@]}" /usr/local/bin/
+  for f in "${changed[@]}"; do echo "installed: /usr/local/bin/${f##*/}"; done
+else
+  echo "up to date: /usr/local/bin/{$(cd "$KIT/bin" && ls | paste -sd,)}"
+fi
