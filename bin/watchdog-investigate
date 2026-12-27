@@ -49,7 +49,9 @@ Report: $report
 
 Earlier reports are in $logdir/; compare with them. \`$name status\` shows the
 current state. The watchdog itself is $script; read it to see how it detects the
-problem.
+problem. If the fault is in the watchdog itself, fix that script. If it is in
+the shared tools (watchdog-notify, watchdog-investigate), the source is
+~/sync/git/watchdog-kit; edit there and run its scripts/install.
 
 Find the root cause: what triggered it, whether it is a one-off or a pattern, and
 whether it is a hardware/firmware quirk, a kernel or driver issue, or a setting on

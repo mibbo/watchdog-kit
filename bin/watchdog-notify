@@ -29,6 +29,9 @@ command -v omarchy-notification-send >/dev/null || exit 0
 
 args=(-u "$urgency")
 [[ -n $glyph ]] && args+=(-g "$glyph")
+# Clickable ones stay up 60 s so there is time to click (critical ones already stay
+# until dismissed, so leave them alone). Options go before the title.
+[[ -n $report && $urgency != critical ]] && args+=(-t 60000)
 args+=("$title")
 if [[ -n $report ]]; then
   # --exec takes the rest of the line, so it comes last
