@@ -7,7 +7,7 @@ Every watchdog follows these, so `watchdog-investigate` and `watchdogs` work wit
 | What | Where |
 |---|---|
 | Script | `/usr/local/bin/<name>-watchdog` |
-| Reports | `/var/log/<name>-watchdog/<event>-<date>/` (`LogsDirectory=` in a service) |
+| Reports | `/var/log/<name>-watchdog/<event>-<date>/` (`LogsDirectory=` in a service), or [elsewhere](#reports-elsewhere) |
 | State (cooldown stamp, lock, counters) | `/var/lib/<name>-watchdog/` (`StateDirectory=`); `/run/<name>-watchdog/` for state that must not survive a reboot |
 | Trigger | `/etc/systemd/system/<name>-watchdog.{service,timer}`, a sleep hook in `/usr/lib/systemd/system-sleep/`, or a udev rule in `/etc/udev/rules.d/` |
 
@@ -21,6 +21,18 @@ agent's prompt, and `watchdogs` shows the first one and the cost line:
 # watchdog: Extra pointers for an investigation (other logs, how to compare).
 # watchdog-cost: ~20 ms CPU a minute while awake; idle in suspend; reports only on a fault.
 ```
+
+### Reports elsewhere
+
+Use the default folder unless the watchdog runs as the user, who can't write to `/var/log`, or its reports
+belong with an app's own data. Then name the folder that holds the report folders in the header:
+
+```
+# watchdog-reports: ~/.local/state/<app>/*/reports
+```
+
+Write one line. The path starts with `/` or `~/` and may have wildcards. `watchdogs` and
+`watchdog-investigate` look there instead of in `/var/log`. Without the line they use the default.
 
 ## Commands
 

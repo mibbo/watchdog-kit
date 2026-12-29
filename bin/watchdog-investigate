@@ -6,29 +6,47 @@
 #
 # <name> is the watchdog's script name, e.g. sleep-watchdog (plain "sleep" works too).
 # What the watchdog does comes from the "# watchdog:" lines at the top of
-# /usr/local/bin/<name>; reports live in /var/log/<name>/. Without a default agent it
-# opens the report's summary.txt instead.
+# /usr/local/bin/<name>; reports live in /var/log/<name>/, or where its "# watchdog-reports:"
+# line says. Without a default agent it opens the report's summary.txt instead.
 
 set -euo pipefail
+shopt -s nullglob
 
 name=${1:?usage: watchdog-investigate <name> [report-dir]}
 [[ $name == *-watchdog ]] || name=$name-watchdog
 script=/usr/local/bin/$name
-logdir=/var/log/$name
 report=${2:-}
 
 if [[ ! -x $script ]]; then
   echo "No watchdog at $script" >&2
   exit 1
 fi
-if [[ -z $report ]]; then
-  report=$(ls -dt "$logdir"/*/ 2>/dev/null | head -1 || true)
-  [[ -n $report ]] && report=$(readlink -f "$report")
+
+# Where the reports are: the "# watchdog-reports:" line (may have ~ and wildcards), or the default.
+# The same lines are in watchdogs.
+logdir=$(sed -n 's/^# watchdog-reports: *//p' "$script" | head -1)
+logdir=${logdir:-/var/log/$name}
+logdir=${logdir/#\~\//$HOME/}
+logdir=${logdir%/}
+reports=()
+IFS= # so that the unquoted $logdir expands wildcards but isn't split at spaces
+for d in $logdir/*/; do [[ -L ${d%/} ]] || reports+=("${d%/}"); done
+unset IFS
+
+if [[ -z $report ]] && ((${#reports[@]})); then
+  report=$(ls -dt "${reports[@]}" | head -1 || true)
 fi
 if [[ -z $report || ! -d $report ]]; then
-  echo "No $name report found${report:+ at $report}" >&2
+  where=${report:+at $report}
+  echo "No $name report found ${where:-in $logdir/}" >&2
   exit 1
 fi
+report=$(readlink -f "$report")
+
+earlier="There are no earlier reports in $logdir/."
+for d in "${reports[@]}"; do
+  [[ $(readlink -f "$d") == "$report" ]] || earlier="Earlier reports are in $logdir/; compare with them."
+done
 
 if [[ -z $(omarchy-default-agent) ]]; then
   exec xdg-open "$report/summary.txt"
@@ -47,9 +65,9 @@ Report: $report
   summary.txt  what was detected (first line says what happened)
   other files  logs and system state at that moment
 
-Earlier reports are in $logdir/; compare with them. \`$name status\` shows the
-current state. The watchdog itself is $script; read it to see how it detects the
-problem. If the fault is in the watchdog itself, fix that script. If it is in
+$earlier
+\`$name status\` shows the current state. The watchdog itself is $script;
+read it to see how it detects the problem. If the fault is in the watchdog itself, fix that script. If it is in
 the shared tools (watchdog-notify, watchdog-investigate), the source is
 ~/sync/git/watchdog-kit; edit there and run its scripts/install.
 

@@ -2,6 +2,7 @@
 # watchdog: <One line: what goes wrong, how it is noticed, what the watchdog does about it.>
 # watchdog: <Optional further lines: where it keeps extra logs, what to compare with.>
 # watchdog-cost: <Measured cost card in one line, filled in after install (see cost.md).>
+# watchdog-reports: <Only when they are not in /var/log/NAME-watchdog, else delete this line (see conventions.md).>
 #
 #   NAME-watchdog check    look for the problem once (run by the trigger)
 #   NAME-watchdog status   current state, last action, recent reports

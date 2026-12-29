@@ -44,7 +44,8 @@ A watchdog is any `/usr/local/bin/<name>-watchdog` script with a header like:
 # watchdog-cost: ~20 ms CPU a minute while awake; idle in suspend; reports only on a fault.
 ```
 
-and reports in `/var/log/<name>-watchdog/<event>-<date>/summary.txt`. See
+and reports in `/var/log/<name>-watchdog/<event>-<date>/summary.txt`. One that keeps them elsewhere, such as a
+watchdog that runs as the user, says where in a `# watchdog-reports:` line. See
 [`skills/watchdog/conventions.md`](skills/watchdog/conventions.md).
 
 ## Requirements

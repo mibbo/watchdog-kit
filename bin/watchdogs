@@ -11,7 +11,15 @@ for script in /usr/local/bin/*; do
   found=1
   name=${script##*/}
   reports=()
-  for d in /var/log/"$name"/*/; do [[ -L ${d%/} ]] || reports+=("${d%/}"); done
+  # The "# watchdog-reports:" line (may have ~ and wildcards), or the default. The same lines are
+  # in watchdog-investigate.
+  logdir=$(sed -n 's/^# watchdog-reports: *//p' "$script" | head -1)
+  logdir=${logdir:-/var/log/$name}
+  logdir=${logdir/#\~\//$HOME/}
+  logdir=${logdir%/}
+  IFS= # so that the unquoted $logdir expands wildcards but isn't split at spaces
+  for d in $logdir/*/; do [[ -L ${d%/} ]] || reports+=("${d%/}"); done
+  unset IFS
   last=$( ((${#reports[@]})) && ls -dt "${reports[@]}" | head -1)
   echo "$name"
   echo "  does:   $(sed -n 's/^# watchdog: //p' "$script" | head -1)"

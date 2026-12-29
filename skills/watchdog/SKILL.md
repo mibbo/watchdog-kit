@@ -50,7 +50,7 @@ compare the outputs.
 ## Remove a watchdog
 
 Disable and remove its trigger (timer, service, hook or rule), its script, and `/var/lib/<name>` (ask before
-deleting reports in `/var/log/<name>`), using the tweaks entry's **Undo**. Then move the tweaks entry to
+deleting reports in `/var/log/<name>`, or where its `# watchdog-reports:` line says), using the tweaks entry's **Undo**. Then move the tweaks entry to
 Removed. The kit stays installed.
 
 ## List
